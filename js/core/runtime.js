@@ -453,7 +453,7 @@
     if (el.focus) el.focus();
     for (const t of ['pointerup', 'mouseup']) el.dispatchEvent(new MouseEvent(t, init));
     if (o.button === 'right') { el.dispatchEvent(new MouseEvent('contextmenu', init)); return; }
-    el.click();
+    if (init.shiftKey || init.ctrlKey || init.altKey || init.metaKey) el.dispatchEvent(new MouseEvent('click', init)); else el.click();
     await sleep(0);
   }
   const KEYS = { Enter: 'Enter', Tab: 'Tab', Escape: 'Escape', Backspace: 'Backspace', Delete: 'Delete', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', Space: ' ', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown' };
@@ -568,7 +568,7 @@
     async insertText(t) { const el = document.activeElement; if (el && 'value' in el) { setVal(el, el.value + t); el.dispatchEvent(new Event('input', { bubbles: true })); } }
     async down() {} async up() {}
   }
-  class Mouse { async click() { log('info', 'mouse.click(x, y) is simulated as a no-op — prefer locator.click()'); } async move() {} async down() {} async up() {} async wheel(dx, dy) { PA.root.scrollBy(dx, dy); } async dblclick() {} }
+  class Mouse { async click() { log('info', 'mouse.click(x, y) is simulated as a no-op — prefer locator.click()'); } async move() {} async down() {} async up() {} async wheel(dx, dy) { (PA.root.parentElement || PA.root).scrollBy(dx, dy); } async dblclick() {} }
   class Page {
     constructor(ctx) { this._ctx = ctx; this.keyboard = new Keyboard(); this.mouse = new Mouse(); this._vp = { width: 1280, height: 720 }; }
     context() { return this._ctx; }
@@ -783,7 +783,7 @@
     toBeChecked(o = {}) { const want = o.checked ?? true; return this._poll('toBeChecked', () => { const el = this._el(); return el ? isChecked(el) : '<element(s) not found>'; }, v => v === want, v => `Expected: ${this.neg ? 'not ' : ''}${want ? 'checked' : 'unchecked'}\nReceived: ${v === true ? 'checked' : v === false ? 'unchecked' : v}`, o); }
     toBeFocused(o) { return this._poll('toBeFocused', () => { const el = this._el(); return el ? el.ownerDocument.activeElement === el : false; }, v => v === true, v => `Received: ${v ? 'focused' : 'inactive'}`, o); }
     toBeEmpty(o) { return this._poll('toBeEmpty', () => { const el = this._el(); if (!el) return '<element(s) not found>'; return 'value' in el && el.tagName !== 'BUTTON' ? el.value : norm(el.textContent); }, v => v === '', v => `Received: ${fmt(v)}`, o); }
-    toBeInViewport(o) { return this._poll('toBeInViewport', () => { const el = this._el(); if (!el) return false; const r = el.getBoundingClientRect(), p = PA.root.getBoundingClientRect(); return r.bottom > p.top && r.top < p.bottom; }, v => v === true, v => `Received: ${v ? 'in viewport' : 'outside viewport'}`, o); }
+    toBeInViewport(o) { return this._poll('toBeInViewport', () => { const el = this._el(); if (!el) return false; const r = el.getBoundingClientRect(), p = (PA.root.parentElement || PA.root).getBoundingClientRect(); return r.bottom > p.top && r.top < p.bottom; }, v => v === true, v => `Received: ${v ? 'in viewport' : 'outside viewport'}`, o); }
     toHaveText(exp, o = {}) { return this._textMatch('toHaveText', exp, o, true); }
     toContainText(exp, o = {}) { return this._textMatch('toContainText', exp, o, false); }
     _textMatch(name, exp, o, full) {
