@@ -70,7 +70,7 @@
       const k = tkey(t.kind, t.id), tt = Lab.tabTypes[t.kind];
       const ic = t.kind === 'file' ? `<span class="ti ti-${fileIcon(t.id) === 'TS' ? 'ts' : 'x'}">${fileIcon(t.id)}</span>` : `<span class="ti">${tt && tt.icon || '•'}</span>`;
       return `<div class="tab${k === ide.activeKey ? ' on' : ''}" role="tab" aria-selected="${k === ide.activeKey}" data-key="${esc(k)}" title="${esc(t.kind === 'file' ? t.id : tabTitle(t))}">${ic}<span class="tn">${esc(tabTitle(t))}</span><button class="tx" data-close="${esc(k)}" aria-label="Close ${esc(tabTitle(t))}">×</button></div>`;
-    }).join('');
+    }).join('') + (ide.tabs.length ? `<span class="tabs-act">${ide.tabs.length > 1 ? '<button class="tabs-btn" data-tabact="others" title="Close all other tabs">Close others</button>' : ''}<button class="tabs-btn" data-tabact="all" title="Close all tabs" aria-label="Close all tabs">✕ Close all</button></span>` : '');
     const on = $('#tabs .tab.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   ide.active = () => ide.tabs.find(t => tkey(t.kind, t.id) === ide.activeKey) || null;
@@ -119,6 +119,19 @@
     if (ide.activeKey === key) { const n = ide.tabs[i] || ide.tabs[i - 1]; ide.activeKey = null; activate(n ? tkey(n.kind, n.id) : null); }
     else { renderTabs(); saveSession(); }
   };
+  // Close every tab, or every tab except `keepKey`.
+  ide.closeAll = keepKey => {
+    if (!ide.tabs.length) return;
+    const gone = ide.tabs.filter(t => tkey(t.kind, t.id) !== keepKey);
+    const keep = ide.tabs.filter(t => tkey(t.kind, t.id) === keepKey);
+    const cur = ide.active(); if (cur) captureTabState(cur);
+    ide.tabs = keep;
+    gone.forEach(t => { const tt = Lab.tabTypes[t.kind]; if (tt && tt.onClose) tt.onClose(t.id); });
+    ide.activeKey = null; activate(keep.length ? keepKey : null);
+  };
+  ide.closeOthers = () => { if (ide.activeKey) ide.closeAll(ide.activeKey); };
+  Lab.registerCommand('tabs.closeAll', { title: 'Close all tabs', run: () => ide.closeAll() });
+  Lab.registerCommand('tabs.closeOthers', { title: 'Close other tabs', run: () => ide.closeOthers() });
   ide.retitle = () => renderTabs();
   function crumb(t) {
     const c = $('#crumb');
@@ -458,6 +471,7 @@
     document.addEventListener('click', e => {
       const t = e.target;
       const act = t.closest('[data-view]'); if (act && act.classList.contains('act')) { ide.showView(act.dataset.view, true); return; }
+      const ta = t.closest('[data-tabact]'); if (ta) { e.stopPropagation(); ta.dataset.tabact === 'all' ? ide.closeAll() : ide.closeOthers(); return; }
       const close = t.closest('[data-close]'); if (close) { e.stopPropagation(); ide.close(close.dataset.close); return; }
       const tab = t.closest('.tab[data-key]'); if (tab) { activate(tab.dataset.key); return; }
       const cmd = t.closest('[data-cmd]'); if (cmd) { if (cmd.dataset.cmd === 'palette') openPalette(); else Lab.runCommand(cmd.dataset.cmd); return; }

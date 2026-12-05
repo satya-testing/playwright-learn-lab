@@ -434,3 +434,7 @@ blockquote{margin:1em 0;padding:8px 16px;border-left:3px solid var(--faint);colo
 .ld-tiles{display:flex;flex-wrap:wrap;justify-content:center}
 .ld-tile{flex:1 1 300px;max-width:360px}
 .ld-nav button{flex:none}
+/* tab bar: close all / close others */
+.tabs-act{position:sticky;right:0;display:flex;align-items:center;gap:6px;margin-left:auto;padding:0 10px;flex:none;background:var(--chrome);border-left:1px solid var(--line)}
+.tabs-btn{font:inherit;font-size:12px;font-weight:600;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--raise);color:var(--mute);cursor:pointer;white-space:nowrap}
+.tabs-btn:hover{color:var(--ink);background:var(--hover);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}

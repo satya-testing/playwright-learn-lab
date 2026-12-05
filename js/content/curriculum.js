@@ -302,6 +302,7 @@ test('shows an error banner on 500', async ({ page }) => {
 
   /* ---------- What's new (changelog) ---------- */
   Lab.content.changelog = [
+    { date: '6 Dec 2026', title: 'Close all tabs', body: 'The tab bar now has Close others and Close all buttons (always visible, even when tabs scroll). Both are also in the command palette.' },
     { date: '6 Dec 2026', title: 'Livelier welcome page + typing fix', isNew: true, body: 'The welcome page now has a live test-run animation, count-up stats, a tip and an interview question of the day, a What\u2019s new ticker and confetti when you finish a lesson. Learn by typing now accepts the space bar and keeps keys you type between lines, even if a button had focus.' },
     { date: '5 Dec 2026', title: `${Lab.site.name} launched`, isNew: true, body: 'A VS Code-style Playwright IDE in your browser with real test runs against built-in practice apps.', bullets: ['71 chapters of notes as lessons', 'Live coding, code explainers and learn-by-typing', 'Progress saved and synced — continue where you left off'] },
     { date: '5 Dec 2026', title: 'E2E test cases + export to Excel', isNew: true, body: 'The AI test case generator now has an “E2E for Stories” mode: comprehensive end-to-end coverage ordered negative → edge → boundary (BVA) → backward compatibility → UI → positive, with preconditions, steps, test data and priority, shown as a table. Export the result to Excel (.xlsx) in one click, or copy the prompt to run it in any assistant. Focused mode (concise Markdown cases) is still there.' },
