@@ -375,3 +375,62 @@ blockquote{margin:1em 0;padding:8px 16px;border-left:3px solid var(--faint);colo
 .tcg-table td:nth-child(3){min-width:220px}.tcg-table td:nth-child(5),.tcg-table td:nth-child(7){min-width:240px}
 .tcg-table tr:nth-child(even) td{background:color-mix(in srgb,var(--line) 18%,transparent)}
 @media (forced-colors:active){.tcg-mode.on{border:1px solid ButtonText}.tcg-table th,.tcg-table td{border:1px solid ButtonText}}
+
+/* ================= Welcome page extras (Round 1) ================= */
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#landing::before{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;opacity:.55;
+  background:radial-gradient(420px 420px at 20% 30%,color-mix(in srgb,var(--acc2) 16%,transparent),transparent 70%),radial-gradient(480px 480px at 80% 70%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 70%);animation:ldfloat 22s ease-in-out infinite alternate}
+@keyframes ldfloat{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(4%,3%,0) scale(1.08)}}
+#landing>*{position:relative;z-index:1}
+.ld-top{z-index:3}
+.ld-mini{font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--raise);color:var(--mute);cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.ld-mini:hover{color:var(--ink);border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:var(--hover)}
+.ld-mini.pri{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+/* ticker */
+.ld-ticker{display:flex;align-items:center;gap:12px;max-width:820px;margin:0 auto 22px;padding:6px 8px 6px 14px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--raise) 80%,transparent)}
+.ld-tk-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);white-space:nowrap}
+.ld-tk-w{flex:1;min-width:0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.ld-tk-t{display:inline-flex;gap:34px;white-space:nowrap;padding-left:20px;animation:ldtk 38s linear infinite;color:var(--mute);font-size:13px}
+.ld-tk-t span::before{content:"▸ ";color:var(--acc2)}
+.ld-ticker:hover .ld-tk-t{animation-play-state:paused}
+@keyframes ldtk{to{transform:translateX(-50%)}}
+/* terminal hero */
+.ld-term{max-width:640px;margin:34px auto 0;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--code);overflow:hidden;box-shadow:0 24px 50px -30px color-mix(in srgb,var(--acc2) 70%,transparent)}
+.ld-term-bar{display:flex;align-items:center;gap:7px;padding:9px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--chrome) 80%,transparent)}
+.ld-term-bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.ld-term-bar i:nth-child(1){background:#f0645a}.ld-term-bar i:nth-child(2){background:#e6a23c}.ld-term-bar i:nth-child(3){background:#45ba4b}
+.ld-term-bar span{margin-left:8px;color:var(--faint);font:12px 'JetBrains Mono',ui-monospace,monospace}
+.ld-term-body{margin:0;padding:14px 16px;min-height:158px;font:12.5px/1.65 'JetBrains Mono',ui-monospace,monospace;color:var(--ink);overflow:hidden;white-space:pre}
+.ld-tok{color:var(--acc)}
+.ld-caret{display:inline-block;width:7px;height:1.1em;vertical-align:text-bottom;background:var(--acc2);margin-left:1px;animation:ldblink 1s steps(1) infinite}
+@keyframes ldblink{50%{opacity:0}}
+.ld-term-foot{padding:0 16px 12px;min-height:34px}
+.ld-term-pill{display:inline-block;padding:3px 11px;border-radius:999px;font:600 12px Inter,system-ui,sans-serif;color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+/* stats strip */
+.ld-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;max-width:760px;margin:30px auto 0}
+.ld-stat{text-align:center;padding:12px 8px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--raise) 75%,transparent)}
+.ld-stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ld-stat span{font-size:12.5px;color:var(--mute)}
+/* daily cards */
+.ld-daily{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:clamp(28px,5vh,48px)}
+.ld-card{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--raise);text-align:left}
+.ld-card small{color:var(--acc2);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.ld-card h3{margin:0;font-size:16px;line-height:1.35}
+.ld-card p{margin:0;color:var(--mute);font-size:14px;line-height:1.55;flex:1}
+.ld-ans{max-height:190px;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--code);border:1px solid var(--line);font-size:13.5px;line-height:1.55}
+.ld-ans[hidden]{display:none}.ld-ans p{margin:.3em 0;color:var(--ink)}
+.ld-card-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* tile entrance + confetti */
+.ld-tile{animation:ldin .55s cubic-bezier(.2,.7,.2,1) both}
+.ld-tile:nth-child(2){animation-delay:.06s}.ld-tile:nth-child(3){animation-delay:.12s}.ld-tile:nth-child(4){animation-delay:.18s}.ld-tile:nth-child(5){animation-delay:.24s}
+@keyframes ldin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ld-confetti{position:fixed;inset:0;pointer-events:none;z-index:2000;overflow:hidden}
+.ld-confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:ldfall 1.4s ease-in forwards}
+@keyframes ldfall{to{transform:translate(var(--dx),105vh) rotate(var(--r));opacity:.9}}
+@media (prefers-reduced-motion:reduce){#landing::before,.ld-tk-t,.ld-tile,.ld-caret{animation:none}.ld-tk-t{white-space:normal}.ld-tk-w{mask-image:none}}
+@media (forced-colors:active){.ld-term,.ld-card,.ld-stat,.ld-ticker,.ld-mini{border:1px solid ButtonText}.ld-stat b{color:Highlight;background:none}#landing::before{display:none}}
+@media (max-width:820px){.ld-ticker{margin-bottom:16px}.ld-term-body{font-size:11.5px;min-height:150px}}
+.ld-hero h1{text-wrap:balance}
+.ld-tiles{display:flex;flex-wrap:wrap;justify-content:center}
+.ld-tile{flex:1 1 300px;max-width:360px}
+.ld-nav button{flex:none}

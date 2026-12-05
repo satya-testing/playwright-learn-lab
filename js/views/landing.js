@@ -31,6 +31,7 @@
   ];
   // "by Satya" byline with photo + LinkedIn link (from SITE config).
   const byline = () => `<a class="by" href="${esc(SITE.authorLink || '#')}" target="_blank" rel="noopener noreferrer" title="${esc(SITE.author)} on LinkedIn">${SITE.authorPhoto ? `<img src="${esc(SITE.authorPhoto)}" alt="${esc(SITE.author)}" width="24" height="24">` : ''}<span>by ${esc(SITE.author)}</span>${SITE.authorLink ? '<svg class="by-in" viewBox="0 0 24 24" width="14" height="14" aria-label="LinkedIn"><rect width="24" height="24" rx="4" fill="#0a66c2"/><path fill="#fff" d="M7 9.5h2.6V18H7zM8.3 5.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM11.2 9.5h2.5v1.2c.4-.7 1.3-1.4 2.6-1.4 2.7 0 3.2 1.8 3.2 4V18h-2.6v-4.1c0-1 0-2.3-1.4-2.3s-1.6 1.1-1.6 2.2V18h-2.7z"/></svg>' : ''}</a>`;
+  const E = () => Lab.landingExtras || {}, ex = k => (E()[k] ? E()[k]() : '');
   const openInterview = () => { Lab.ide.showView('lessons'); const d = Lab.decks ? Lab.decks() : []; if (d.length) Lab.ide.open('cards', d.find(x => x.id === 'ch64') ? 'ch64' : d[0].id); else Lab.ide.open('lesson', '64'); };
 
   let el, qi = Math.floor(Math.random() * quotes.length), qTimer;
@@ -55,13 +56,17 @@
         <button class="ld-theme" data-go="theme" title="Toggle theme" aria-label="Toggle theme">◐</button>
       </header>
       <main class="ld-main">
+        ${ex('tickerHTML')}
         <section class="ld-hero">
           <p class="ld-kicker">Playwright + TypeScript · by ${esc(SITE.author)}</p>
           <h1>Learn test automation <span>by doing it.</span></h1>
           <p class="ld-sub">A real editor, a practice browser and a test runner in one tab. Write a test, press Run, and watch it pass, with lessons, narration and challenges along the way.</p>
           <div class="ld-actions"><button class="ld-ide" data-go="ide"><span>▶</span> Open the IDE</button>${resumeCard()}</div>
+          ${ex('heroHTML')}
         </section>
+        ${ex('statsHTML')}
         <section class="ld-tiles" aria-label="Areas">${t}</section>
+        ${ex('dailyHTML')}
       </main>
       <footer class="ld-foot">
         <figure class="ld-quote" aria-live="polite"><blockquote id="ld-q"></blockquote><figcaption id="ld-qw"></figcaption></figure>
@@ -69,6 +74,7 @@
         <label class="ld-skip"><input type="checkbox" id="ld-skip" ${Lab.store.get('skipLanding', false) ? 'checked' : ''}> Open the IDE directly next time</label>
       </footer>`;
     showQuote(qi);
+    if (E().mount) E().mount(el);
     el.onclick = e => {
       const b = e.target.closest('[data-go],[data-nav],[data-tile],[data-q]'); if (!b) return;
       if (b.dataset.q) { showQuote(+b.dataset.q); return; }
@@ -94,7 +100,7 @@
     render(); el.hidden = false; document.body.classList.add('on-landing');
     const b = el.querySelector('.ld-ide'); b && b.focus({ preventScroll: true });
   }
-  function hide() { if (!el) return; el.hidden = true; clearTimeout(qTimer); document.body.classList.remove('on-landing'); Lab.emit('landing-closed'); }
+  function hide() { if (!el) return; el.hidden = true; clearTimeout(qTimer); if (E().stop) E().stop(); document.body.classList.remove('on-landing'); Lab.emit('landing-closed'); }
 
   Lab.landing = { show, hide, addTile: t => { tiles.push(t); render(); }, addNav: n => { nav.push(n); render(); }, addQuote: (q, w) => quotes.push([q, w || '']) };
   Lab.registerCommand('home', { title: 'Go to the welcome page', run: show });
