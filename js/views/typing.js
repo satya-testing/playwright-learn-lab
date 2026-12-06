@@ -39,7 +39,22 @@ ${list.map(t => { const s = topicState(t.id); const lines = t.steps.reduce((a, s
     const saved = topicState(id) || {};
     let cur = saved.done ? 0 : (saved.line || 0), errors = 0, keys = 0, correct = 0, started = null, hints = 0, timerIv = null;
     const S = () => Lab.settings();
-    let advancing = false, lastBad = false;
+    let advancing = false, lastBad = false, carry = '';
+    // Keep typing working wherever focus is: if a key arrives while a button (or the page) has focus,
+    // send it to the hidden typing input instead of letting Space press "Show me" or scroll the page.
+    const redirect = e => {
+      if (!el.isConnected) { document.removeEventListener('keydown', redirect, true); return; }
+      const inp = el.querySelector('#ty-in'); if (!inp || e.target === inp || el.offsetParent === null) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || document.body.classList.contains('on-landing')) return;
+      const t = e.target, tag = t && t.tagName;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (t && t.isContentEditable) || (t && t.closest && t.closest('.confirm'))) return;
+      if (t !== document.body && !(t && el.contains(t))) return;
+      if (!(e.key === ' ' || e.key === 'Backspace' || e.key.length === 1)) return;
+      e.preventDefault(); inp.focus({ preventScroll: true });
+      inp.value = e.key === 'Backspace' ? inp.value.slice(0, -1) : inp.value + e.key;
+      inp.dispatchEvent(new Event('input'));
+    };
+    document.addEventListener('keydown', redirect, true);
     const setState = (txt, cls) => { const h = el.querySelector('#ty-hint'); if (h) { h.textContent = txt; h.className = 'ty-state ' + (cls || ''); } };
     function build() {
       el.innerHTML = `<div class="typing">
@@ -80,11 +95,11 @@ ${list.map(t => { const s = topicState(t.id); const lines = t.steps.reduce((a, s
       if (L0.first) { narr.textContent = ''; const txt = L0.narr; let k = 0; const iv = setInterval(() => { if (!narr.isConnected || k > txt.length) return clearInterval(iv); narr.textContent = txt.slice(0, k++); }, 14); Lab.speech.speak(txt); }
       else narr.textContent = L0.narr;
       const inp = el.querySelector('#ty-in');
-      inp.value = '';
+      inp.value = carry; carry = '';
       inp.oninput = onType;
       inp.onkeydown = e => { if (e.key === 'Escape') { Lab.speech.stop(); setState('Paused', 'warn'); } if (e.key === 'Enter') { e.preventDefault(); onType(); } if (e.key === 'Tab') e.preventDefault(); };
-      renderType();
-      setTimeout(() => inp.focus(), 30);
+      if (inp.value) onType(); else renderType();
+      inp.focus({ preventScroll: true }); setTimeout(() => inp.focus({ preventScroll: true }), 30);
       box.querySelector('.ty-row.cur').scrollIntoView({ block: 'nearest' });
     }
     // Build the character overlay from the hidden input value.
@@ -110,8 +125,8 @@ ${list.map(t => { const s = topicState(t.id); const lines = t.steps.reduce((a, s
       return { T, V, k, wrong, done: k >= T.length && !wrong && V.length === T.length };
     }
     function onType() {
-      if (advancing) return;
       const inp = el.querySelector('#ty-in'); if (!inp) return;
+      if (advancing) { carry = inp.value.slice(L[cur].code.trim().length); return; }
       if (!started) { started = Date.now(); timerIv = setInterval(stats, 500); }
       keys++;
       const r = renderType();
@@ -122,7 +137,7 @@ ${list.map(t => { const s = topicState(t.id); const lines = t.steps.reduce((a, s
     }
     function lineDone() {
       advancing = true;
-      const L0 = L[cur], inp = el.querySelector('#ty-in'); if (inp) inp.blur();
+      const L0 = L[cur];
       const row = el.querySelector('.ty-row.cur'); if (row) row.classList.add('just-done');
       setState('✓ Line done', 'ok');
       const why = el.querySelector('#ty-why'); const w = whyOf(L0);

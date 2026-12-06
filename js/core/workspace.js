@@ -94,7 +94,7 @@
   function shims(proc) {
     return {
       fs: { readFileSync: p => { const k = norm(String(p).replace(/^\.\//, '')); if (!(k in WS.files)) { const e = new Error(`ENOENT: no such file or directory, open '${p}'`); e.code = 'ENOENT'; throw e; } return WS.files[k]; }, existsSync: p => norm(String(p)) in WS.files, writeFileSync: (p, d) => WS.write(norm(String(p)), String(d)), mkdirSync: () => {} },
-      path: { join: (...p) => norm(p.join('/')), resolve: (...p) => norm(p.join('/')), basename: p => String(p).split('/').pop(), dirname, extname: p => (/\.[^./]+$/.exec(p) || [''])[0], sep: '/' },
+      path: { join: (...p) => norm(p.join('/')), resolve: (...p) => { let parts = [], abs = false; for (let i = p.length - 1; i >= 0 && !abs; i--) { const seg = String(p[i]); if (!seg) continue; parts.unshift(seg); if (seg[0] === '/') abs = true; } const out = []; for (const seg of parts.join('/').split('/')) { if (!seg || seg === '.') continue; if (seg === '..') out.pop(); else out.push(seg); } return '/' + out.join('/'); }, basename: p => String(p).split('/').pop(), dirname, extname: p => (/\.[^./]+$/.exec(p) || [''])[0], sep: '/' },
       dotenv: { config: () => { const t = WS.files['.env']; if (t) t.split('\n').forEach(l => { const m = /^\s*([\w.]+)\s*=\s*(.*)\s*$/.exec(l); if (m) proc.env[m[1]] = m[2].replace(/^['"]|['"]$/g, ''); }); return { parsed: proc.env }; } },
       os: { platform: () => 'sandbox', EOL: '\n' },
     };

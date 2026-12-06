@@ -5,17 +5,21 @@
   const nav = [
     { id: 'lessons', label: 'Lessons', go: () => Lab.ide.showView('lessons') },
     { id: 'learning', label: 'Learning path', go: () => Lab.ide.open('roadmap', 'home') },
+    { id: 'agentic', label: 'Agentic AI', go: () => openAgentic() },
+    { id: 'cucumber', label: 'Cucumber', go: () => { Lab.ide.showView('lessons'); Lab.ide.open('lesson', '114'); } },
     { id: 'typing', label: 'Learn by typing', go: () => Lab.ide.showView('learn') },
     { id: 'interview', label: 'Interview prep', go: () => openInterview() },
+    { id: 'cheatsheet', label: 'Cheatsheet', go: () => Lab.cheatsheet.open() },
     { id: 'challenges', label: 'Challenges', go: () => { Lab.ide.showView('lessons'); Lab.store.set('lsQuery', ''); } },
     { id: 'news', label: "What's new", go: () => Lab.ide.showView('news') },
   ];
   const tiles = [
-    { id: 'lessons', icon: '📖', color: '#45ba4b', title: 'Lessons', desc: 'All chapters, from JavaScript basics to CI/CD. Each lesson has code for every topic and one complete file you can run.', stat: () => { const r = Object.keys(Lab.progress.get().read || {}).length, t = (C.book && C.book.chapters.length) || 0; return t ? `${r} / ${t} done` : ''; }, btn: 'Open lessons', go: () => { const last = Lab.store.get('lastLesson', null); Lab.ide.showView('lessons'); if (last) Lab.ide.open('lesson', String(last.n)); } },
+    { id: 'lessons', icon: '📖', color: '#45ba4b', title: 'Lessons', desc: 'All chapters, from JS/TS basics to Playwright, Cucumber, CI/CD and Agentic AI. Each lesson has code for every topic and one complete file you can run.', stat: () => { const r = Object.keys(Lab.progress.get().read || {}).length, t = (C.book && C.book.chapters.length) || 0; return t ? `${r} / ${t} done` : ''; }, btn: 'Open lessons', go: () => { const last = Lab.store.get('lastLesson', null); Lab.ide.showView('lessons'); if (last) Lab.ide.open('lesson', String(last.n)); } },
     { id: 'learning', icon: '🧭', color: '#38bdf8', title: 'Learning', desc: 'Roadmap, learn by typing with a narrator, live coding and code explainers: hands-on ways to practise.', stat: () => `${(C.typing || []).length} typing · ${(C.liveCoding || []).length} live`, btn: 'Start learning', go: () => Lab.ide.open('roadmap', 'home') },
-    { id: 'interview', icon: '💼', color: '#e6a23c', title: 'Interview prep', desc: 'Flashcards with the interview questions from the notes, scenario questions, common errors, cheat sheets and a 30-day plan.', stat: () => { const d = Lab.decks ? Lab.decks() : []; const n = d.reduce((a, x) => a + x.cards.length, 0); return n ? `${n} cards` : ''; }, btn: 'Practise', go: () => openInterview() },
-    { id: 'ai', icon: '✨', color: '#a78bfa', title: 'AI in Automation', desc: 'Prompting for test design, generating locators and tests, self-healing ideas, Playwright MCP and agents.', badge: 'Upcoming', stat: () => 'Preview', btn: 'Read preview', go: () => Lab.ide.open('lesson', '50') },
+    { id: 'agentic', icon: '🤖', color: '#a78bfa', title: 'Agentic AI for Testers', desc: 'How agents work, safe workflows for test work, Playwright MCP and test agents, building a test-doctor agent, testing agentic products and interview prep. Runs in the sandbox.', badge: 'New', stat: () => '13 lessons · 4 challenges', btn: 'Start the course', go: () => openAgentic() },
+    { id: 'cheatsheet', icon: '📋', color: '#f5b400', title: 'Playwright cheatsheet', desc: 'One page with the commands you use every day: locators, actions, assertions, waits, popups, API and more. Search it and click a line to copy.', badge: 'New', stat: () => '15 sections · click to copy', btn: 'Open cheatsheet', go: () => Lab.cheatsheet.open() },
     { id: 'tcgen', icon: '🧪', color: '#ec4899', title: 'AI test case generator', desc: 'Describe a feature or paste a user story and get structured test cases — negative first, then positive — ready to turn into Playwright specs.', badge: 'New', stat: () => 'Powered by Claude', btn: 'Generate', go: () => Lab.ide.open('tcgen', 'main') },
+    { id: 'interview', icon: '💼', color: '#e6a23c', title: 'Interview prep', desc: 'Flashcards with the interview questions from the notes, scenario questions, common errors, cheat sheets and a 30-day plan.', stat: () => { const d = Lab.decks ? Lab.decks() : []; const n = d.reduce((a, x) => a + x.cards.length, 0); return n ? `${n} cards` : ''; }, btn: 'Practise', go: () => openInterview() },
   ];
   const quotes = [
     ['Automation does not replace testers. It frees them to think.', 'Satya'],
@@ -31,6 +35,8 @@
   ];
   // "by Satya" byline with photo + LinkedIn link (from SITE config).
   const byline = () => `<a class="by" href="${esc(SITE.authorLink || '#')}" target="_blank" rel="noopener noreferrer" title="${esc(SITE.author)} on LinkedIn">${SITE.authorPhoto ? `<img src="${esc(SITE.authorPhoto)}" alt="${esc(SITE.author)}" width="24" height="24">` : ''}<span>by ${esc(SITE.author)}</span>${SITE.authorLink ? '<svg class="by-in" viewBox="0 0 24 24" width="14" height="14" aria-label="LinkedIn"><rect width="24" height="24" rx="4" fill="#0a66c2"/><path fill="#fff" d="M7 9.5h2.6V18H7zM8.3 5.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM11.2 9.5h2.5v1.2c.4-.7 1.3-1.4 2.6-1.4 2.7 0 3.2 1.8 3.2 4V18h-2.6v-4.1c0-1 0-2.3-1.4-2.3s-1.6 1.1-1.6 2.2V18h-2.7z"/></svg>' : ''}</a>`;
+  const E = () => Lab.landingExtras || {}, ex = k => (E()[k] ? E()[k]() : '');
+  const openAgentic = () => { try { const o = Lab.store.get('rmOpen', { m1: true }); o.m11 = true; Lab.store.set('rmOpen', o); } catch (e) {} Lab.ide.showView('lessons'); Lab.ide.open('lesson', '121'); };
   const openInterview = () => { Lab.ide.showView('lessons'); const d = Lab.decks ? Lab.decks() : []; if (d.length) Lab.ide.open('cards', d.find(x => x.id === 'ch64') ? 'ch64' : d[0].id); else Lab.ide.open('lesson', '64'); };
 
   let el, qi = Math.floor(Math.random() * quotes.length), qTimer;
@@ -55,13 +61,18 @@
         <button class="ld-theme" data-go="theme" title="Toggle theme" aria-label="Toggle theme">◐</button>
       </header>
       <main class="ld-main">
+        ${ex('tickerHTML')}
         <section class="ld-hero">
+          ${Lab.brand ? Lab.brand.stripHTML() : ''}
           <p class="ld-kicker">Playwright + TypeScript · by ${esc(SITE.author)}</p>
           <h1>Learn test automation <span>by doing it.</span></h1>
           <p class="ld-sub">A real editor, a practice browser and a test runner in one tab. Write a test, press Run, and watch it pass, with lessons, narration and challenges along the way.</p>
           <div class="ld-actions"><button class="ld-ide" data-go="ide"><span>▶</span> Open the IDE</button>${resumeCard()}</div>
+          ${ex('heroHTML')}
         </section>
+        ${ex('statsHTML')}
         <section class="ld-tiles" aria-label="Areas">${t}</section>
+        ${ex('dailyHTML')}
       </main>
       <footer class="ld-foot">
         <figure class="ld-quote" aria-live="polite"><blockquote id="ld-q"></blockquote><figcaption id="ld-qw"></figcaption></figure>
@@ -69,6 +80,7 @@
         <label class="ld-skip"><input type="checkbox" id="ld-skip" ${Lab.store.get('skipLanding', false) ? 'checked' : ''}> Open the IDE directly next time</label>
       </footer>`;
     showQuote(qi);
+    if (E().mount) E().mount(el);
     el.onclick = e => {
       const b = e.target.closest('[data-go],[data-nav],[data-tile],[data-q]'); if (!b) return;
       if (b.dataset.q) { showQuote(+b.dataset.q); return; }
@@ -94,7 +106,7 @@
     render(); el.hidden = false; document.body.classList.add('on-landing');
     const b = el.querySelector('.ld-ide'); b && b.focus({ preventScroll: true });
   }
-  function hide() { if (!el) return; el.hidden = true; clearTimeout(qTimer); document.body.classList.remove('on-landing'); Lab.emit('landing-closed'); }
+  function hide() { if (!el) return; el.hidden = true; clearTimeout(qTimer); if (E().stop) E().stop(); document.body.classList.remove('on-landing'); Lab.emit('landing-closed'); }
 
   Lab.landing = { show, hide, addTile: t => { tiles.push(t); render(); }, addNav: n => { nav.push(n); render(); }, addQuote: (q, w) => quotes.push([q, w || '']) };
   Lab.registerCommand('home', { title: 'Go to the welcome page', run: show });

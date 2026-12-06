@@ -148,7 +148,7 @@
     else { title = typeof r.title === 'function' ? r.title(u) : r.title; html = r.render(u); }
     PA.title = title;
     PA.root.innerHTML = `<div class="pa-page" data-route="${esc(p)}">${html}</div>`;
-    PA.root.scrollTop = 0;
+    (PA.root.parentElement || PA.root).scrollTop = 0;
     if (r && r.after) r.after(u);
     return status;
   }

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PW Learn Lab</title>
+<link rel="icon" type="image/svg+xml" href="img/logo/tile.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="css/app.css">
@@ -11,7 +12,7 @@
 <body data-ui="dark">
 <div id="app">
   <header id="top">
-    <div class="brand"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M5 9c5-4 17-4 22 0-1 9-5 16-11 18C10 25 6 18 5 9z" fill="#45ba4b"/><path d="M10 12c3-1.5 9-1.5 12 0-.6 5-3 9-6 10-3-1-5.4-5-6-10z" fill="#e2574c"/><circle cx="13" cy="15" r="1.3" fill="#fff"/><circle cx="19" cy="15" r="1.3" fill="#fff"/></svg><b id="brand-name">PW Learn Lab</b></div>
+    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84" width="24" height="24"><rect width="84" height="84" rx="18" fill="#256ae8"/><text x="42" y="54" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="32" fill="#fff">PW</text><circle cx="66" cy="68" r="13" fill="#1d9e75"/><path d="M60 68l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="brand-name">PW Learn Lab</b></div>
     <nav id="menus" aria-label="Menu"></nav>
     <button class="omni" data-cmd="palette"><span>🔍</span><span class="omni-t">Search files, lessons, commands</span><kbd>Ctrl P</kbd></button>
     <div class="top-acts">
@@ -80,12 +81,19 @@
 <script src="js/config.js"></script>
 <script src="js/core/lab.js"></script>
 <script src="js/core/practice-apps.js"></script>
+<script src="js/core/practice-widgets.js"></script>
+  <script src="js/core/practice-windows.js"></script>
+<script src="js/core/practice-locator-lab.js"></script>
 <script src="js/core/runtime.js"></script>
 <script src="js/core/pw-types.js"></script>
 <!-- content packs (add more files here) -->
 <script src="js/content/core-pack.js"></script>
 <script src="js/content/curriculum.js"></script>
 <script src="js/content/framework-track.js"></script>
+<script src="js/content/practice-components.js"></script>
+<script src="js/content/practice-lessons.js"></script>
+<script src="js/content/cucumber-complete.js"></script>
+<script src="js/content/agentic-ai.js"></script>
 <!-- engine + shell -->
 <script src="js/core/workspace.js"></script>
 <script src="js/core/cucumber.js"></script>
@@ -100,7 +108,10 @@
 <script src="js/views/typing.js"></script>
 <script src="js/views/misc.js"></script>
   <script src="js/views/tcgen.js"></script>
-  <script src="js/views/landing.js"></script>
+  <script src="js/views/cheatsheet.js"></script>
+  <script src="js/views/landing-extras.js"></script>
+  <script src="js/views/brand.js"></script>
+<script src="js/views/landing.js"></script>
 <script>
 {
   const st = document.createElement('style'); st.textContent = window.PA.css; document.head.appendChild(st);

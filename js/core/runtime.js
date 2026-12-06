@@ -41,7 +41,7 @@
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 || el.getClientRects().length > 0 && st.display !== 'contents' && (r.width > 0 || r.height > 0);
   }
-  function hiddenTree(el, root) { for (let e = el; e && e !== root; e = e.parentElement) { if (e.hidden || e.getAttribute('aria-hidden') === 'true') return true; const st = win(e).getComputedStyle(e); if (st.display === 'none') return true; } return false; }
+  function hiddenTree(el, root) { for (let e = el; e && e !== root; e = e.parentElement || (e.getRootNode && e.getRootNode().host)) { if (e.hidden || e.getAttribute('aria-hidden') === 'true') return true; const st = win(e).getComputedStyle(e); if (st.display === 'none') return true; } return false; }
   const INPUT_ROLE = { button: 'button', submit: 'button', reset: 'button', image: 'button', checkbox: 'checkbox', radio: 'radio', range: 'slider', number: 'spinbutton', search: 'searchbox', email: 'textbox', tel: 'textbox', text: 'textbox', url: 'textbox', password: 'textbox', '': 'textbox' };
   function role(el) {
     const r = el.getAttribute('role'); if (r) return r.split(' ')[0];
@@ -137,7 +137,19 @@
     const e = norm(expected);
     return exact ? actual === e : actual.toLowerCase().includes(e.toLowerCase());
   }
-  function all(root) { return root ? [...root.querySelectorAll('*')] : []; }
+  function all(root) { // includes elements inside open shadow roots (Playwright pierces them too)
+    const out = [];
+    const walk = r => { r.querySelectorAll('*').forEach(e => { out.push(e); if (e.shadowRoot) walk(e.shadowRoot); }); };
+    if (root) { if (root.shadowRoot) walk(root.shadowRoot); walk(root); }
+    return out;
+  }
+  function deepQSA(root, sel) {
+    const out = [...root.querySelectorAll(sel)];
+    const hosts = [...root.querySelectorAll('*')]; if (root.shadowRoot) hosts.unshift(root);
+    for (const h of hosts) if (h.shadowRoot) out.push(...deepQSA(h.shadowRoot, sel));
+    return out;
+  }
+  function hasShadow(root) { return !!root.shadowRoot || [...root.querySelectorAll('*')].some(e => e.shadowRoot); }
   function byRole(root, r, o = {}) {
     return all(root).filter(el => {
       const rr = role(el);
@@ -163,7 +175,7 @@
     all(root).forEach(el => {
       const al = el.getAttribute('aria-label'); if (al && matchText(al, text, exact)) res.add(el);
       if (el.tagName === 'LABEL' && matchText(labelText(el), text, exact)) {
-        const f = el.getAttribute('for'); const c = f ? el.ownerDocument.getElementById(f) : el.querySelector('input,select,textarea');
+        const f = el.getAttribute('for'); const rn = el.getRootNode(); const c = f ? (rn.getElementById ? rn : rn.querySelector ? { getElementById: i => rn.querySelector('#' + CSS.escape(i)) } : el.ownerDocument).getElementById(f) : el.querySelector('input,select,textarea');
         if (c) res.add(c);
       }
       const lb = el.getAttribute('aria-labelledby'); if (lb && matchText(accName(el), text, exact)) res.add(el);
@@ -188,7 +200,15 @@
     base = base.trim();
     if (!base || /[\s>+~]$/.test(base)) base += '*';
     let list;
-    try { list = [...root.querySelectorAll(base)]; } catch (e) { throw new PWError(`Unexpected token in selector "${selector}"\n  ${e.message.split('\n')[0]}`); }
+    try {
+      list = [...root.querySelectorAll(base)];
+      if (hasShadow(root)) {   // pierce open shadow roots; descendant parts may cross the boundary
+        const toks = base.split(/\s+(?![^\[(]*[\])])/).filter(Boolean);
+        if (toks.length > 1 && !/[>+~,]/.test(base.replace(/\[[^\]]*\]|\([^)]*\)/g, ''))) {
+          let sc = [root]; for (const t of toks) sc = uniq(sc.flatMap(x => deepQSA(x, t))); list = sc;
+        } else list = uniq(deepQSA(root, base));
+      }
+    } catch (e) { throw new PWError(`Unexpected token in selector "${selector}"\n  ${e.message.split('\n')[0]}`); }
     for (const [k, v, fl] of filters) {
       if (k === 'visible') list = list.filter(visible);
       else if (k === 'has-text') list = list.filter(el => matchText(textOf(el), v, false));
@@ -453,7 +473,7 @@
     if (el.focus) el.focus();
     for (const t of ['pointerup', 'mouseup']) el.dispatchEvent(new MouseEvent(t, init));
     if (o.button === 'right') { el.dispatchEvent(new MouseEvent('contextmenu', init)); return; }
-    el.click();
+    if (init.shiftKey || init.ctrlKey || init.altKey || init.metaKey) el.dispatchEvent(new MouseEvent('click', init)); else el.click();
     await sleep(0);
   }
   const KEYS = { Enter: 'Enter', Tab: 'Tab', Escape: 'Escape', Backspace: 'Backspace', Delete: 'Delete', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', Space: ' ', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown' };
@@ -568,12 +588,13 @@
     async insertText(t) { const el = document.activeElement; if (el && 'value' in el) { setVal(el, el.value + t); el.dispatchEvent(new Event('input', { bubbles: true })); } }
     async down() {} async up() {}
   }
-  class Mouse { async click() { log('info', 'mouse.click(x, y) is simulated as a no-op — prefer locator.click()'); } async move() {} async down() {} async up() {} async wheel(dx, dy) { PA.root.scrollBy(dx, dy); } async dblclick() {} }
+  class Mouse { async click() { log('info', 'mouse.click(x, y) is simulated as a no-op — prefer locator.click()'); } async move() {} async down() {} async up() {} async wheel(dx, dy) { (PA.root.parentElement || PA.root).scrollBy(dx, dy); } async dblclick() {} }
   class Page {
-    constructor(ctx) { this._ctx = ctx; this.keyboard = new Keyboard(); this.mouse = new Mouse(); this._vp = { width: 1280, height: 720 }; }
+    constructor(ctx) { this._rootFn = undefined; this._ctx = ctx; this.keyboard = new Keyboard(); this.mouse = new Mouse(); this._vp = { width: 1280, height: 720 }; }
     context() { return this._ctx; }
     url() { return PA.url; }
-    async title() { return PA.title; }
+    _title() { return PA.title; }
+    async title() { return this._title(); }
     async content() { return '<html><head><title>' + PA.title + '</title></head><body>' + rootGetter().outerHTML + '</body></html>'; }
     async goto(u, o = {}) {
       const full = resolveURL(u);
@@ -601,8 +622,7 @@
     async waitForSelector(sel, o = {}) { await this.locator(sel).waitFor({ state: o.state || 'visible', timeout: o.timeout }); return null; }
     waitForEvent(ev, o = {}) {
       const pred = typeof o === 'function' ? o : o.predicate; const timeout = (typeof o === 'object' && o.timeout) || R.cfg.timeout;
-      if (ev === 'popup') return Promise.reject(new PWError('Popups/new tabs are not available in the sandbox browser (single page only).'));
-      return new Promise((res, rej) => {
+            return new Promise((res, rej) => {
         const t = setTimeout(() => rej(new TimeoutError(`page.waitForEvent: Timeout ${timeout}ms exceeded while waiting for event "${ev}"`)), timeout);
         const fn = async a => { if (!pred || await pred(a)) { clearTimeout(t); R.listeners[ev] = (R.listeners[ev] || []).filter(l => l.fn !== fn); res(a); } };
         (R.listeners[ev] = R.listeners[ev] || []).push({ fn });
@@ -634,9 +654,36 @@
     async $(s) { throw new PWError('page.$() returns an ElementHandle — a legacy API not supported in the sandbox. Use page.locator(selector).'); }
     async $$(s) { throw new PWError('page.$$() is a legacy API not supported in the sandbox. Use page.locator(selector).all().'); }
   }
+
+  class PopupPage extends Page {
+    constructor(ctx, info) {
+      super(ctx); this._info = info; this._closed = false; this._u = info.url; this._t = info.title || '';
+      this._rootFn = () => info.container.querySelector('.pa-page') || info.container;
+    }
+    url() { return this._u; }
+    _title() { return this._t; }
+    async content() { return '<html><head><title>' + this._t + '</title></head><body>' + this._rootFn().outerHTML + '</body></html>'; }
+    async goto() { throw new PWError('page.goto: navigation inside a sandbox popup is not supported — open the address from the main page instead.'); }
+    async waitForURL(u, o = {}) { const end = Date.now() + (o.timeout || R.cfg.timeout); for (;;) { if (urlMatch(u, this._u)) return; if (Date.now() > end) throw new TimeoutError(`page.waitForURL: Timeout exceeded.\n  current url "${this._u}"`); await sleep(50); } }
+    isClosed() { return this._closed; }
+    async bringToFront() {}
+    async close() { if (this._closed) return; this._closed = true; try { this._info.container.remove(); } catch (e) {} emit('close', this); }
+    opener() { return R.page; }
+  }
+  class Download {
+    constructor(info) { this._i = info; }
+    suggestedFilename() { return this._i.name; }
+    url() { return this._i.url || 'https://practice.qa/download/' + encodeURIComponent(this._i.name); }
+    page() { return R.page; }
+    async failure() { return null; }
+    async path() { const p = 'downloads/' + this._i.name; if (window.Lab && Lab.ws) Lab.ws.write(p, this._i.content); return p; }
+    async saveAs(p) { return step(`download.saveAs(${q(p)})`, 'pw', async () => { if (window.Lab && Lab.ws) Lab.ws.write(String(p).replace(/^\.\//, ''), this._i.content); log('info', `⬇ saved ${this._i.name} → ${p}`); }); }
+    async delete() {}
+    async cancel() {}
+  }
   const base = new Locator(null, [], '');
   ['locator', 'getByRole', 'getByText', 'getByLabel', 'getByPlaceholder', 'getByAltText', 'getByTitle', 'getByTestId'].forEach(m => {
-    Page.prototype[m] = function (...a) { const l = base[m].apply(new Locator(this, [], ''), a); l._page = this; return l; };
+    Page.prototype[m] = function (...a) { const l = base[m].apply(new Locator(this, [], '', this._rootFn), a); l._page = this; return l; };
   });
   ['click', 'dblclick', 'fill', 'check', 'uncheck', 'hover', 'focus', 'press', 'type', 'selectOption', 'setInputFiles', 'textContent', 'innerText', 'inputValue', 'getAttribute', 'isVisible', 'isHidden', 'isChecked', 'isEnabled', 'isDisabled'].forEach(m => {
     Page.prototype[m] = function (sel, ...a) { return this.locator(sel)[m](...a); };
@@ -674,8 +721,8 @@
   }
   class Context {
     constructor() { this._cookies = []; this.request = new APIRequestContext(); }
-    pages() { return [R.page]; }
-    async newPage() { throw new PWError('The sandbox runs one page per test. Use the page fixture.'); }
+    pages() { return [R.page, ...(R.popups || []).filter(p => !p._closed)]; }
+    async newPage() { throw new PWError('The sandbox opens extra tabs only when the page itself opens them (a link with target=_blank or a popup button). Use page.waitForEvent(\'popup\').'); }
     async cookies() { return this._cookies; }
     async addCookies(c) { this._cookies.push(...c); }
     async clearCookies() { this._cookies = []; }
@@ -754,7 +801,7 @@
     toHaveProperty(p, v) { const parts = Array.isArray(p) ? p : String(p).split('.'); let cur = this.a, has = true; for (const k of parts) { if (cur != null && k in Object(cur)) cur = cur[k]; else { has = false; break; } } return this._sync('toHaveProperty', has && (arguments.length < 2 || deepEq(cur, v)), () => `Expected path: ${fmt(p)}${arguments.length > 1 ? `\nExpected value: ${fmt(v)}` : ''}\nReceived: ${fmt(has ? cur : this.a)}`); }
     toBeInstanceOf(C) { return this._sync('toBeInstanceOf', this.a instanceof C, () => `Expected constructor: ${C.name}\nReceived: ${this.a && this.a.constructor && this.a.constructor.name}`); }
     toBeOK() { const r = this.a; return this._sync('toBeOK', r && r.ok(), () => `Response status: ${r && r.status()} ${r && r.statusText()}`); }
-    toThrow(e) { let err = null; try { this.a(); } catch (x) { err = x; } const pass = !!err && (e === undefined || (typeof e === 'string' ? err.message.includes(e) : e instanceof RegExp ? e.test(err.message) : err instanceof e)); return this._sync('toThrow', pass, () => err ? `Received message: ${fmt(err.message)}` : 'Received function did not throw'); }
+    toThrow(e) { let err = null; if (this.a instanceof Error) err = this.a; else try { this.a(); } catch (x) { err = x; } const pass = !!err && (e === undefined || (typeof e === 'string' ? err.message.includes(e) : e instanceof RegExp ? e.test(err.message) : err instanceof e)); return this._sync('toThrow', pass, () => err ? `Received message: ${fmt(err.message)}` : 'Received function did not throw'); }
     toThrowError(e) { return this.toThrow(e); }
     // polling matchers
     async _poll(name, probe, check, body, o = {}) {
@@ -783,7 +830,7 @@
     toBeChecked(o = {}) { const want = o.checked ?? true; return this._poll('toBeChecked', () => { const el = this._el(); return el ? isChecked(el) : '<element(s) not found>'; }, v => v === want, v => `Expected: ${this.neg ? 'not ' : ''}${want ? 'checked' : 'unchecked'}\nReceived: ${v === true ? 'checked' : v === false ? 'unchecked' : v}`, o); }
     toBeFocused(o) { return this._poll('toBeFocused', () => { const el = this._el(); return el ? el.ownerDocument.activeElement === el : false; }, v => v === true, v => `Received: ${v ? 'focused' : 'inactive'}`, o); }
     toBeEmpty(o) { return this._poll('toBeEmpty', () => { const el = this._el(); if (!el) return '<element(s) not found>'; return 'value' in el && el.tagName !== 'BUTTON' ? el.value : norm(el.textContent); }, v => v === '', v => `Received: ${fmt(v)}`, o); }
-    toBeInViewport(o) { return this._poll('toBeInViewport', () => { const el = this._el(); if (!el) return false; const r = el.getBoundingClientRect(), p = PA.root.getBoundingClientRect(); return r.bottom > p.top && r.top < p.bottom; }, v => v === true, v => `Received: ${v ? 'in viewport' : 'outside viewport'}`, o); }
+    toBeInViewport(o) { return this._poll('toBeInViewport', () => { const el = this._el(); if (!el) return false; const r = el.getBoundingClientRect(), p = (PA.root.parentElement || PA.root).getBoundingClientRect(); return r.bottom > p.top && r.top < p.bottom; }, v => v === true, v => `Received: ${v ? 'in viewport' : 'outside viewport'}`, o); }
     toHaveText(exp, o = {}) { return this._textMatch('toHaveText', exp, o, true); }
     toContainText(exp, o = {}) { return this._textMatch('toContainText', exp, o, false); }
     _textMatch(name, exp, o, full) {
@@ -805,8 +852,8 @@
     toHaveAccessibleName(n, o) { return this._poll('toHaveAccessibleName', () => { const el = this._el(); return el ? accName(el) : null; }, v => v !== null && matchText(v, n, !(n instanceof RegExp) && !(o && o.ignoreCase)), v => `Expected: ${fmt(n)}\nReceived: ${fmt(v)}`, o); }
     toHaveRole(r, o) { return this._poll('toHaveRole', () => { const el = this._el(); return el ? role(el) : null; }, v => v === r, v => `Expected: ${fmt(r)}\nReceived: ${fmt(v)}`, o); }
     toMatchAriaSnapshot(snap, o) { return this._poll('toMatchAriaSnapshot', () => { const el = this._el(); return el ? ariaSnap(el, 0).join('\n') : ''; }, v => snap.split('\n').map(s => s.trim()).filter(Boolean).every(line => v.split('\n').some(x => x.trim() === line || x.trim().startsWith(line.replace(/:$/, '')))), v => `Expected:\n${snap}\nReceived:\n${v}`, o); }
-    toHaveURL(u, o) { return this._poll('toHaveURL', () => PA.url, v => typeof u === 'function' ? u(new URL(v)) : u instanceof RegExp ? u.test(v) : v === resolveURL(u), v => `Expected ${u instanceof RegExp ? 'pattern' : 'string'}: ${this.neg ? 'not ' : ''}${fmt(u instanceof RegExp || typeof u === 'function' ? u : resolveURL(u))}\nReceived string: ${fmt(v)}`, o); }
-    toHaveTitle(t, o) { return this._poll('toHaveTitle', () => PA.title, v => t instanceof RegExp ? t.test(v) : v === t, v => `Expected ${t instanceof RegExp ? 'pattern' : 'string'}: ${this.neg ? 'not ' : ''}${fmt(t)}\nReceived string: ${fmt(v)}`, o); }
+    toHaveURL(u, o) { return this._poll('toHaveURL', () => this.a instanceof Page ? this.a.url() : PA.url, v => typeof u === 'function' ? u(new URL(v)) : u instanceof RegExp ? u.test(v) : v === resolveURL(u), v => `Expected ${u instanceof RegExp ? 'pattern' : 'string'}: ${this.neg ? 'not ' : ''}${fmt(u instanceof RegExp || typeof u === 'function' ? u : resolveURL(u))}\nReceived string: ${fmt(v)}`, o); }
+    toHaveTitle(t, o) { return this._poll('toHaveTitle', () => this.a instanceof Page ? this.a._title() : PA.title, v => t instanceof RegExp ? t.test(v) : v === t, v => `Expected ${t instanceof RegExp ? 'pattern' : 'string'}: ${this.neg ? 'not ' : ''}${fmt(t)}\nReceived string: ${fmt(v)}`, o); }
     toHaveScreenshot(n, o) { return step('Expect toHaveScreenshot', 'expect', async () => { log('warn', '📸 toHaveScreenshot: visual comparison needs a real browser — skipped (treated as pass) in the sandbox.'); }); }
     toMatchSnapshot() { return this.toHaveScreenshot(); }
     toPass(o = {}) {
@@ -970,6 +1017,9 @@
     });
     PA.hooks.fetch = routeFetch;
     PA.hooks.nav = url => emit('framenavigated', url);
+    R.popups = [];
+    PA.hooks.popup = info => { const pg = new PopupPage(R.ctx, info); R.popups.push(pg); log('info', `🗗 new tab opened: ${info.url}`); emit('popup', pg); emit('page', pg); return pg; };
+    PA.hooks.download = info => { const d = new Download(info); log('info', `⬇ download started: ${info.name}`); emit('download', d); return true; };
     PA.root.innerHTML = '<div class="pa-page"><main style="padding:40px;color:#94a3b8;font:14px system-ui">about:blank</main></div>'; PA.url = 'about:blank'; PA.title = ''; if (PA.onChange) PA.onChange();
     const allTeardowns = [];
     let error = null;
@@ -991,7 +1041,7 @@
     else rec.status = 'passed';
     if (rec.expectFail) rec.status = rec.status === 'failed' ? 'passed' : 'failed';
     rec.ms = Math.round(performance.now() - rec.start);
-    R.cfg = savedCfg; R.cur = null; PA.hooks.dialog = null; PA.hooks.fetch = null; PA.hooks.nav = null;
+    R.cfg = savedCfg; R.cur = null; PA.hooks.dialog = null; PA.hooks.fetch = null; PA.hooks.nav = null; (R.popups || []).forEach(p => { try { p._info.container.remove(); } catch (e) {} }); R.popups = []; PA.hooks.popup = null; PA.hooks.download = null;
     return rec;
   }
 
