@@ -454,3 +454,21 @@ blockquote{margin:1em 0;padding:8px 16px;border-left:3px solid var(--faint);colo
 /* brand strip */
 .ld-logos{display:flex;gap:10px;margin:0 0 14px;flex-wrap:wrap;justify-content:center}.ld-logos svg{border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 @media (max-width:600px){.ld-logos svg{width:40px;height:40px}}
+
+/* mobile header fixes (v1.10.2) */
+@media (max-width:820px){
+  .ld-nav{flex-wrap:wrap!important;overflow:visible!important;gap:6px;padding-bottom:0}
+  .ld-nav button{padding:6px 12px;font-size:13px}
+  .ld-ticker{min-width:0;max-width:100%;overflow:hidden}
+  .ld-top .by span,.ld-top .by .by-in{display:none}
+}
+@media (max-width:600px){
+  .ld-top{padding:10px 14px}
+  .ld-hero,.ld-main{overflow-x:clip}
+  #top{gap:6px;padding-inline:8px}
+  #top .top-acts{gap:2px;min-width:0}
+  #top .ib{padding-inline:6px}
+  #run-btn{font-size:0;padding:6px 12px}
+  #run-btn::before{content:"▶";font-size:15px}
+  .omni kbd{display:none}
+}
