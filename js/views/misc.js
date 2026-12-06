@@ -6,10 +6,13 @@
   const P = () => Lab.progress.get();
 
   // ---------------- What's new ----------------
-  Lab.registerView({ id: 'news', title: "What's new", order: 90, bottom: true, icon: '<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', render: el => {
+  const newsHTML = () => {
     const by = {}; C.changelog.forEach(x => (by[x.date] = by[x.date] || []).push(x));
-    el.innerHTML = Object.entries(by).map(([d, items]) => `<div class="news-d">${esc(d)}</div>${items.map(x => `<div class="news"><b>${esc(x.title)}</b>${x.isNew ? ' <span class="pill new">NEW</span>' : ''}<p>${esc(x.body)}</p>${x.bullets ? `<ul>${x.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}</div>`).join('')}`).join('') + `<button class="btn sm" data-open="welcome:home">Open the start page</button>`;
-  } });
+    return Object.entries(by).map(([d, items]) => `<div class="news-d">${esc(d)}</div>${items.map(x => `<div class="news"><b>${esc(x.title)}</b>${x.isNew ? ' <span class="pill new">NEW</span>' : ''}<p>${esc(x.body)}</p>${x.bullets ? `<ul>${x.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}</div>`).join('')}`).join('');
+  };
+  // What's new opens as a page in the editor area, like Roadmap and Settings.
+  Lab.registerView({ id: 'news', title: "What's new", order: 90, bottom: true, icon: '<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', open: () => Lab.ide.open('news', 'all'), render: el => { el.innerHTML = newsHTML(); } });
+  Lab.registerTabType('news', { title: () => "What's new", icon: '✨', render: el => { el.innerHTML = `<div class="news-page"><h1>What's new</h1><p class="muted">Recent additions to PW Learn Lab, newest first.</p>${newsHTML()}<p><button class="btn sm" data-open="welcome:home">Open the start page</button></p></div>`; } });
 
   // ---------------- Settings ----------------
   const SETTINGS = [

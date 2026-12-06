@@ -472,3 +472,7 @@ blockquote{margin:1em 0;padding:8px 16px;border-left:3px solid var(--faint);colo
   #run-btn::before{content:"▶";font-size:15px}
   .omni kbd{display:none}
 }
+
+/* What's new page (v1.10.4) */
+.news-page{max-width:760px;margin:0 auto;padding:22px 24px 40px}.news-page h1{margin:0 0 4px}.news-page .news{font-size:14px;padding:10px 4px 14px}.news-page .news-d{font-size:12px;padding:16px 4px 4px}
+#tabs{scroll-padding-right:230px}

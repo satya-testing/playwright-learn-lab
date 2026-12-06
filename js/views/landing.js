@@ -2,19 +2,39 @@
    Extend: Lab.landing.addTile({...}), Lab.landing.addNav({...}), Lab.landing.addQuote(text, who). */
 (() => {
   const C = Lab.content, esc = Lab.esc;
+  // Each capsule lands on a real page, not just a sidebar.
+  const prog = () => (Lab.progress && Lab.progress.get && Lab.progress.get()) || {};
+  function openLessons() {
+    Lab.store.set('lsQuery', ''); Lab.ide.showView('lessons');
+    const last = Lab.store.get('lastLesson', null); let n = last && last.n;
+    if (!n) { try { n = Lab.nextLesson && Lab.nextLesson(); } catch (e) { n = null; } }
+    if (n) Lab.ide.open('lesson', String(n)); else Lab.ide.open('roadmap', 'home');
+  }
+  function openTyping() {
+    Lab.ide.showView('learn');
+    const t = (C.typing || []).find(x => !((prog().typing || {})[x.id] || {}).done) || (C.typing || [])[0];
+    if (t) Lab.ide.open('typing', t.id);
+  }
+  function openChallenges() {
+    Lab.store.set('lsQuery', ''); Lab.ide.showView('lessons');
+    const done = prog().challenges || {}, list = C.challenges || [];
+    const ch = list.find(x => !done[x.id]) || list[0]; if (!ch) return;
+    Lab.ide.open('lesson', String(ch.ch));
+    setTimeout(() => { const box = document.querySelector('#tabview .try'); if (box) box.scrollIntoView({ block: 'center' }); }, 350);
+  }
   const nav = [
-    { id: 'lessons', label: 'Lessons', go: () => Lab.ide.showView('lessons') },
+    { id: 'lessons', label: 'Lessons', go: openLessons },
     { id: 'learning', label: 'Learning path', go: () => Lab.ide.open('roadmap', 'home') },
     { id: 'agentic', label: 'Agentic AI', go: () => openAgentic() },
     { id: 'cucumber', label: 'Cucumber', go: () => { Lab.ide.showView('lessons'); Lab.ide.open('lesson', '114'); } },
-    { id: 'typing', label: 'Learn by typing', go: () => Lab.ide.showView('learn') },
+    { id: 'typing', label: 'Learn by typing', go: openTyping },
     { id: 'interview', label: 'Interview prep', go: () => openInterview() },
     { id: 'cheatsheet', label: 'Cheatsheet', go: () => Lab.cheatsheet.open() },
-    { id: 'challenges', label: 'Challenges', go: () => { Lab.ide.showView('lessons'); Lab.store.set('lsQuery', ''); } },
-    { id: 'news', label: "What's new", go: () => Lab.ide.showView('news') },
+    { id: 'challenges', label: 'Challenges', go: openChallenges },
+    { id: 'news', label: "What's new", go: () => Lab.ide.open('news', 'all') },
   ];
   const tiles = [
-    { id: 'lessons', icon: '📖', color: '#45ba4b', title: 'Lessons', desc: 'All chapters, from JS/TS basics to Playwright, Cucumber, CI/CD and Agentic AI. Each lesson has code for every topic and one complete file you can run.', stat: () => { const r = Object.keys(Lab.progress.get().read || {}).length, t = (C.book && C.book.chapters.length) || 0; return t ? `${r} / ${t} done` : ''; }, btn: 'Open lessons', go: () => { const last = Lab.store.get('lastLesson', null); Lab.ide.showView('lessons'); if (last) Lab.ide.open('lesson', String(last.n)); } },
+    { id: 'lessons', icon: '📖', color: '#45ba4b', title: 'Lessons', desc: 'All chapters, from JS/TS basics to Playwright, Cucumber, CI/CD and Agentic AI. Each lesson has code for every topic and one complete file you can run.', stat: () => { const r = Object.keys(Lab.progress.get().read || {}).length, t = (C.book && C.book.chapters.length) || 0; return t ? `${r} / ${t} done` : ''; }, btn: 'Open lessons', go: openLessons },
     { id: 'learning', icon: '🧭', color: '#38bdf8', title: 'Learning', desc: 'Roadmap, learn by typing with a narrator, live coding and code explainers: hands-on ways to practise.', stat: () => `${(C.typing || []).length} typing · ${(C.liveCoding || []).length} live`, btn: 'Start learning', go: () => Lab.ide.open('roadmap', 'home') },
     { id: 'agentic', icon: '🤖', color: '#a78bfa', title: 'Agentic AI for Testers', desc: 'How agents work, safe workflows for test work, Playwright MCP and test agents, building a test-doctor agent, testing agentic products and interview prep. Runs in the sandbox.', badge: 'New', stat: () => '13 lessons · 4 challenges', btn: 'Start the course', go: () => openAgentic() },
     { id: 'cheatsheet', icon: '📋', color: '#f5b400', title: 'Playwright cheatsheet', desc: 'One page with the commands you use every day: locators, actions, assertions, waits, popups, API and more. Search it and click a line to copy.', badge: 'New', stat: () => '15 sections · click to copy', btn: 'Open cheatsheet', go: () => Lab.cheatsheet.open() },
@@ -89,7 +109,7 @@
       if (b.dataset.go === 'ide') { hide(); return; }
       const item = b.dataset.nav ? nav.find(n => n.id === b.dataset.nav) : tiles.find(n => n.id === b.dataset.tile);
       if (item && item.soon) { item.go(); return; }
-      hide(); if (item) setTimeout(item.go, 30);
+      hide(); if (item) setTimeout(() => { item.go(); if (innerWidth < 820) { const sb = document.getElementById('sidebar'); if (sb) sb.classList.add('hidden'); document.body.classList.remove('sb-open'); } }, 30);
     };
     el.querySelector('#ld-skip').onchange = e => Lab.store.set('skipLanding', e.target.checked);
   }

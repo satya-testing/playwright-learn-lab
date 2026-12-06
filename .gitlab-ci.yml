@@ -1,0 +1,14 @@
+# GitLab Pages deploy for PW Learn Lab (static site, no build step).
+# Runs on the default branch only. Result: https://<username>.gitlab.io/<project>/
+pages:
+  stage: deploy
+  image: alpine:latest
+  script:
+    - mkdir -p public
+    - cp -r index.html css js data img public/
+    - touch public/.nojekyll
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
