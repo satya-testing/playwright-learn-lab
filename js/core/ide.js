@@ -43,14 +43,21 @@
     const btn = v => `<button class="act" data-view="${v.id}" title="${esc(v.title)}" aria-label="${esc(v.title)}">${Lab.icon(v.icon)}${v.badge ? `<span class="act-badge" data-badge="${v.id}"></span>` : ''}</button>`;
     $('#activity').innerHTML = Lab.views.filter(v => !v.bottom).map(btn).join('') + '<span class="act-sp"></span>' + Lab.views.filter(v => v.bottom).map(btn).join('');
   }
+  // highlight the activity-bar icons for the open sidebar view and for the page view (Roadmap, What's new, Settings) shown in the active tab
+  const PAGE_VIEW = { roadmap: 'roadmap', settings: 'settings', news: 'news' };
+  ide.markActivity = () => {
+    const t = ide.active && ide.active(), sb = $('#sidebar'), pv = t && PAGE_VIEW[t.kind], side = sb.classList.contains('hidden') ? null : currentView;
+    document.querySelectorAll('.act').forEach(b => b.classList.toggle('on', b.dataset.view === side || b.dataset.view === pv));
+  };
+  new MutationObserver(() => ide.markActivity()).observe($('#sidebar'), { attributes: true, attributeFilter: ['class'] });
   ide.showView = (id, toggle) => {
     const v = Lab.views.find(x => x.id === id) || Lab.views[0];
-    if (v.open) { v.open(); return; }
+    if (v.open) { v.open(); if (innerWidth < 820) { $('#sidebar').classList.add('hidden'); document.body.classList.remove('sb-open'); } ide.markActivity(); return; }
     const sb = $('#sidebar');
-    if (toggle && currentView === v.id && !sb.classList.contains('hidden')) { sb.classList.add('hidden'); document.body.classList.remove('sb-open'); saveLayout(); return; }
+    if (toggle && currentView === v.id && !sb.classList.contains('hidden')) { sb.classList.add('hidden'); document.body.classList.remove('sb-open'); ide.markActivity(); saveLayout(); return; }
     sb.classList.remove('hidden'); document.body.classList.add('sb-open');
     currentView = v.id;
-    document.querySelectorAll('.act').forEach(b => b.classList.toggle('on', b.dataset.view === v.id));
+    ide.markActivity();
     $('#sb-title').textContent = v.title;
     $('#sb-actions').innerHTML = '';
     const body = $('#sb-body'); body.innerHTML = ''; body.scrollTop = 0;
@@ -106,6 +113,7 @@
     }
     crumb(t);
     Lab.emit('tab-activated', t);
+    ide.markActivity();
     ide.saveSession();
   }
   function captureTabState(t) {

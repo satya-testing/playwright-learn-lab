@@ -10,7 +10,7 @@ window.SITE = {
   /** Optional link for the author name (LinkedIn, GitHub…). */
   authorLink: 'https://www.linkedin.com/in/satyanarayana-reddy-patil-ba39bb152',
   authorPhoto: 'img/satya.jpg',
-  version: '1.10.3',
+  version: '1.10.4',
 
   /** Browser storage namespace. Bump storageVersion + add a migration in core/lab.js when the saved shape changes. */
   storageKey: 'pwlab',
