@@ -87,7 +87,8 @@
       busy = true; $('#feed-loading').hidden = false;
       setTimeout(() => { if (!alive('#feed')) return; $('#feed').insertAdjacentHTML('beforeend', Array.from({ length: 10 }, (_, i) => `<li data-test="feed-item">Item ${n + i + 1}</li>`).join('')); const t = n + 10; $('#feed-status').textContent = t >= 50 ? 'You reached the end (50 of 50)' : `Showing ${t} of 50`; $('#feed-loading').hidden = true; busy = false; }, 450);
     };
-    SC().addEventListener('scroll', onScroll);
+    if (SC()._feedH) SC().removeEventListener('scroll', SC()._feedH);   // drop the listener of an earlier visit
+    SC()._feedH = onScroll; SC().addEventListener('scroll', onScroll);
   });
 
   /* ---------------- Scrolling: sections, scroll boxes, sticky, back to top ---------------- */
@@ -103,7 +104,8 @@ ${[1, 2, 3, 4, 5, 6].map(n => `<section id="section-${n}" data-test="section-${n
     $('#bottom-btn').addEventListener('click', () => { $('#bottom-msg').textContent = 'You found me!'; });
     $('#back-top').addEventListener('click', () => { SC().scrollTop = 0; });
     const onS = () => { if (!alive('#back-top')) return SC().removeEventListener('scroll', onS); $('#back-top').hidden = SC().scrollTop < 300; };
-    SC().addEventListener('scroll', onS);
+    if (SC()._scrH) SC().removeEventListener('scroll', SC()._scrH);
+    SC()._scrH = onS; SC().addEventListener('scroll', onS);
   });
 
   /* ---------------- Tabs ---------------- */
@@ -296,7 +298,7 @@ ${[1, 2, 3, 4, 5, 6].map(n => `<section id="section-${n}" data-test="section-${n
 
   // Update the card on the practice home page.
   const app = PA.apps.find(a => a.path === '/widgets');
-  if (app) app.desc = 'Checkboxes, radios, dropdowns, calendar, scrolling, tabs, modal, autocomplete, sliders, clicks, keys, tables, upload, drag and drop and more.';
+  if (app) app.desc = 'Checkboxes, radios, dropdowns, calendar, scrolling, tabs, modal, autocomplete, sliders, clicks, keys, tables, upload, drag and drop, Shadow DOM, new tabs and popups, file downloads and more.';
 
   PA.css += `
 .w-page fieldset{border:1px solid #e2e8f0;border-radius:8px;margin:10px 0;padding:8px 12px}.w-page fieldset legend{font-weight:600;padding:0 4px}.w-inline{display:flex;gap:6px;align-items:center;margin-top:4px}
