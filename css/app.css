@@ -450,3 +450,7 @@ blockquote{margin:1em 0;padding:8px 16px;border-left:3px solid var(--faint);colo
 .cs-less{margin-top:8px;background:transparent;border:1px dashed var(--line,#8886);border-radius:8px;padding:5px 10px;color:inherit;cursor:pointer;font:inherit;font-size:13px}.cs-less:hover{border-color:#45ba4b}
 #cs-img img{max-width:100%;border-radius:10px;margin-top:16px;border:1px solid var(--line,#8886)}
 @media print{#cs-img,.cs-bar,.cs-less{display:none!important}}
+
+/* brand strip */
+.ld-logos{display:flex;gap:10px;margin:0 0 14px;flex-wrap:wrap;justify-content:center}.ld-logos svg{border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+@media (max-width:600px){.ld-logos svg{width:40px;height:40px}}

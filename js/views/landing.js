@@ -63,6 +63,7 @@
       <main class="ld-main">
         ${ex('tickerHTML')}
         <section class="ld-hero">
+          ${Lab.brand ? Lab.brand.stripHTML() : ''}
           <p class="ld-kicker">Playwright + TypeScript · by ${esc(SITE.author)}</p>
           <h1>Learn test automation <span>by doing it.</span></h1>
           <p class="ld-sub">A real editor, a practice browser and a test runner in one tab. Write a test, press Run, and watch it pass, with lessons, narration and challenges along the way.</p>
